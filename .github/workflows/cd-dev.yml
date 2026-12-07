@@ -1,0 +1,26 @@
+name: CD (develop -> dev)
+
+on:
+  push:
+    branches: [ "develop" ]
+
+jobs:
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create deployment package
+        run: zip -r app.zip . -x '*.git*' '*__pycache__*' '*.pytest_cache*' '*.ruff_cache*'
+
+      - name: Deploy to AWS Elastic Beanstalk (dev)
+        uses: einaregilsson/beanstalk-deploy@v22
+        with:
+          aws_access_key: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          application_name: "student-cdcd-api"
+          environment_name: "Student-cdcd-api-env-dev"
+          region: "eu-north-1"
+          version_label: "dev-${{ github.run_id }}-${{ github.run_attempt }}"
+          deployment_package: "app.zip"
